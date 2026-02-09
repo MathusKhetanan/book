@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System - ระบบจัดการห้องสมุดอัจฉริยะ</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <!-- Landing Page -->
+    <div id="landingPage" class="container active">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <a href="#" class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <span>LibraryHub</span>
+                </a>
+                <div class="nav-btns">
+            <button class="btn btn-outline" id="loginBtn" onclick="showLogin()">เข้าสู่ระบบ</button>
+            <button class="btn btn-primary" id="registerBtn" onclick="showRegister()">สมัครสมาชิก</button>
+        </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-container">
+                <div class="hero-content">
+                    <h1>
+                        ระบบจัดการห้องสมุด<br>
+                        <!-- <span class="highlight">วิทยาลัยอาชีวศึกษาสุราษฎร์ธานี</span> -->
+                    </h1>
+                    <p>
+                        จัดการหนังสือ สมาชิก และระบบยืม-คืนได้อย่างมีประสิทธิภาพ
+                        ด้วยเทคโนโลยีที่ทันสมัยและง่ายต่อการใช้งาน
+                    </p>
+                    <div class="hero-buttons">
+                        <button class="btn btn-primary btn-large" onclick="showRegister()">
+                            <i class="fas fa-book"></i>
+                            จองหนังสือ
+                        </button>
+                        <button class="btn btn-secondary btn-large" onclick="showLogin()">
+                            <i class="fas fa-sign-in-alt"></i>
+                            เข้าสู่ระบบ
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hero-image">
+                    <div class="hero-mockup">
+                        <div class="mockup-header">
+                            <div class="mockup-dot"></div>
+                            <div class="mockup-dot"></div>
+                            <div class="mockup-dot"></div>
+                        </div>
+                        <div class="mockup-content" style="padding: 0; background: none;">
+                            <img src="https://lh3.googleusercontent.com/proxy/27TCjimWh73M-vL3XH4_2Uw-Rsa0z0hwXD0fgSMvJIxKtC08l_z3P48PzlMA9SO5ymvTu7BAs4Moavav-6-oqxHZVCWawmeHycntt_o9VwxlJIz83vhpjkS7njAP47GI99nTE_9YKyf-dKnWnlBQGOshee8y"
+                                alt="Library Dashboard"
+                                style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block;">
+                        </div>
+                    </div>
+                    <div class="floating-card floating-card-1">
+                        <i class="fas fa-chart-line"></i>
+                        <strong>สถิติแบบเรียลไทม์</strong>
+                    </div>
+                    <div class="floating-card floating-card-2">
+                        <i class="fas fa-users"></i>
+                        <strong>จัดการสมาชิก</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-container">
+                <div class="footer-brand">
+                    <h3>LibraryHub</h3>
+                    <p>ระบบจัดการห้องสมุดที่ทันสมัยและใช้งานง่าย สำหรับห้องสมุดทุกขนาด</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2024 LibraryHub. All rights reserved.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fab fa-facebook"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-linkedin"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="container">
+        <div class="auth-page">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2>ยินดีต้อนรับกลับ</h2>
+                    <p>เข้าสู่ระบบเพื่อจัดการห้องสมุดของคุณ</p>
+                </div>
+
+                <div class="auth-body">
+                    <a href="#" class="back-link" onclick="showLanding()">
+                        <i class="fas fa-arrow-left"></i>
+                        กลับหน้าหลัก
+                    </a>
+
+                    <div id="loginMessage"></div>
+
+                    <form id="loginForm" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label>อีเมล</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-envelope"></i>
+                                <input type="email" id="loginEmail" placeholder="your@email.com" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>รหัสผ่าน</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-lock"></i>
+                                <input type="password" id="loginPassword" placeholder="รหัสผ่าน" required>
+                            </div>
+                        </div>
+
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="rememberMe">
+                            <label for="rememberMe">จดจำฉันไว้</label>
+                        </div>
+
+                        <button type="submit" class="btn-submit">เข้าสู่ระบบ</button>
+                    </form>
+
+                    <div class="divider">
+                        <span>หรือเข้าสู่ระบบด้วย</span>
+                    </div>
+
+                    <div class="social-login">
+                        <button class="btn-social"
+                            onclick="showMessage('loginMessage', 'ฟีเจอร์นี้กำลังพัฒนา', 'info')">
+                            <i class="fab fa-google"></i>
+                            Google
+                        </button>
+                        <button class="btn-social"
+                            onclick="showMessage('loginMessage', 'ฟีเจอร์นี้กำลังพัฒนา', 'info')">
+                            <i class="fab fa-facebook"></i>
+                            Facebook
+                        </button>
+                    </div>
+                </div>
+
+                <div class="auth-footer">
+                    <p>ยังไม่มีบัญชี?</p>
+                    <a href="#" onclick="showRegister()">สมัครสมาชิกที่นี่</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Page -->
+    <div id="registerPage" class="container">
+        <div class="auth-page">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2>สร้างบัญชีใหม่</h2>
+                    <p>เริ่มต้นใช้งานฟรีภายในไม่กี่นาที</p>
+                </div>
+
+                <div class="auth-body">
+                    <a href="#" class="back-link" onclick="showLanding()">
+                        <i class="fas fa-arrow-left"></i>
+                        กลับหน้าหลัก
+                    </a>
+
+                    <div id="registerMessage"></div>
+
+                    <form id="registerForm" onsubmit="handleRegister(event)">
+                        <div class="form-group">
+                            <label>ชื่อ-นามสกุล</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-user"></i>
+                                <input type="text" id="registerName" placeholder="ชื่อเต็มของคุณ" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>อีเมล</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-envelope"></i>
+                                <input type="email" id="registerEmail" placeholder="your@email.com" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>รหัสผ่าน</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-lock"></i>
+                                <input type="password" id="registerPassword" placeholder="อย่างน้อย 6 ตัวอักษร" required
+                                    minlength="6" oninput="checkPasswordStrength()">
+                            </div>
+                            <div class="password-strength">
+                                <div id="passwordStrengthBar" class="password-strength-bar"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>ยืนยันรหัสผ่าน</label>
+                            <div class="input-wrapper">
+                                <i class="input-icon fas fa-lock"></i>
+                                <input type="password" id="registerPasswordConfirm" placeholder="ยืนยันรหัสผ่าน"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="acceptTerms" required>
+                            <label for="acceptTerms">ฉันยอมรับ <a href="#"
+                                    style="color: var(--primary);">ข้อกำหนดและเงื่อนไข</a></label>
+                        </div>
+
+                        <button type="submit" class="btn-submit">สมัครสมาชิก</button>
+                    </form>
+                </div>
+
+                <div class="auth-footer">
+                    <p>มีบัญชีอยู่แล้ว?</p>
+                    <a href="#" onclick="showLogin()">เข้าสู่ระบบที่นี่</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

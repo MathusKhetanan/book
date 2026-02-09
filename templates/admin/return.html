@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>คืนหนังสือ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+<h1 class="page-title">📕 คืนหนังสือ</h1>
+
+<table class="borrow-table">
+<thead>
+<tr>
+    <th>หนังสือ</th>
+    <th>ผู้ยืม</th>
+    <th>กำหนดคืน</th>
+    <th>ดำเนินการ</th>
+</tr>
+</thead>
+<tbody id="returnTable"></tbody>
+</table>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>loadReturnList();</script>
+</body>
+</html>

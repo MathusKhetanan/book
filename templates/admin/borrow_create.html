@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>บันทึกการยืมหนังสือ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+<h1 class="page-title">📘 บันทึกการยืมหนังสือ</h1>
+
+<div class="form-card">
+    <label>เลือกสมาชิก</label>
+    <select id="memberSelect"></select>
+
+    <label>เลือกหนังสือ</label>
+    <select id="bookSelect"></select>
+
+    <label>จำนวนวันยืม</label>
+    <input type="number" id="days" value="7">
+
+    <button onclick="createBorrow()">บันทึกการยืม</button>
+</div>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>loadBorrowForm();</script>
+</body>
+</html>

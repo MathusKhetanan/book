@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="admin-navbar">
+    <div class="nav-left">
+        📚 <strong>Library Admin</strong>
+    </div>
+    <div class="nav-right">
+        <a href="/admin" class="active">Dashboard</a>
+        <a href="/admin/books">หนังสือ</a>
+        <a href="/admin/members">สมาชิก</a>
+        <a href="/admin/borrows">ยืม</a>
+        <a href="/admin/return">คืน</a>
+        <a href="/admin/history">ประวัติ</a>
+        <button class="btn btn-logout" onclick="logout()">ออกจากระบบ</button>
+    </div>
+</nav>
+
+<!-- ===== CONTENT ===== -->
+<div class="admin-container">
+
+    <header class="admin-header">
+        <h1>📊 ภาพรวมระบบ (Dashboard)</h1>
+        <p>ข้อมูลสรุประบบยืม–คืนหนังสือ</p>
+    </header>
+
+    <!-- สถิติ -->
+    <section class="stats">
+        <div class="card">
+            <h3>📚 หนังสือ</h3>
+            <span id="booksCount">0</span>
+        </div>
+
+        <div class="card">
+            <h3>👥 สมาชิก</h3>
+            <span id="membersCount">0</span>
+        </div>
+
+        <div class="card">
+            <h3>📕 กำลังยืม</h3>
+            <span id="borrowedCount">0</span>
+        </div>
+
+        <div class="card overdue">
+            <h3>⏰ เกินกำหนด</h3>
+            <span id="overdueCount">0</span>
+        </div>
+    </section>
+
+</div>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>
+    loadDashboard();
+</script>
+
+</body>
+</html>

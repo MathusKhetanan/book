@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ประวัติการยืม–คืน</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+<h1 class="page-title">📜 ประวัติการยืม–คืน</h1>
+
+<table class="borrow-table">
+<thead>
+<tr>
+    <th>หนังสือ</th>
+    <th>ผู้ยืม</th>
+    <th>วันที่ยืม</th>
+    <th>วันที่คืน</th>
+    <th>ค่าปรับ</th>
+</tr>
+</thead>
+<tbody id="historyTable"></tbody>
+</table>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>loadHistory();</script>
+</body>
+</html>

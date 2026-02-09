@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>จัดการหนังสือ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="admin-navbar">
+        <div class="nav-left">
+            📚 <strong>Library Admin</strong>
+        </div>
+        <div class="nav-right">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/books" class="active">หนังสือ</a>
+            <a href="/admin/members">สมาชิก</a>
+            <a href="/admin/borrows">ยืม</a>
+            <a href="/admin/return">คืน</a>
+            <a href="/admin/history">ประวัติ</a>
+            <button class="btn btn-logout" onclick="logout()">ออกจากระบบ</button>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+
+        <div class="page-header">
+            <h1>📚 จัดการหนังสือ</h1>
+            <button class="btn-primary" onclick="openAddBook()">➕ เพิ่มหนังสือ</button>
+        </div>
+
+        <!-- ค้นหา -->
+        <input type="text" id="searchInput" class="search-box" placeholder="🔍 ค้นหาชื่อหนังสือ / ผู้แต่ง"
+            onkeyup="filterBooks()">
+
+        <!-- ตาราง -->
+        <div class="table-card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ปก</th>
+                        <th>ชื่อหนังสือ</th>
+                        <th>ผู้แต่ง</th>
+                        <th>คงเหลือ</th>
+                        <th width="140">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="booksTable"></tbody>
+            </table>
+        </div>
+
+    </div>
+    <!-- ===== ADD BOOK MODAL ===== -->
+    <div id="addBookModal" class="modal">
+        <div class="modal-content">
+            <h2>➕ เพิ่มหนังสือ</h2>
+            <label>รูปปกหนังสือ</label>
+            <input type="file" id="bookCover" accept="image/*">
+            <label>ชื่อหนังสือ</label>
+            <input type="text" id="bookTitle">
+
+            <label>ผู้แต่ง</label>
+            <input type="text" id="bookAuthor">
+
+            <label>รหัสหนังสือวิชา</label>
+            <input type="text" id="bookISBN">
+
+            <label>จำนวน</label>
+            <input type="number" id="bookQty" value="1" min="1">
+
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeAddBook()">ยกเลิก</button>
+                <button class="btn-primary" onclick="saveBook()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='admin.js') }}"></script>
+    <script>
+        loadAdminBooks();
+    </script>
+
+</body>
+
+</html>

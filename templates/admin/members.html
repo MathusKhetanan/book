@@ -1,0 +1,15 @@
+<h1 class="page-title">👤 สถานะสมาชิก</h1>
+
+<table class="borrow-table">
+<thead>
+<tr>
+    <th>ชื่อ</th>
+    <th>อีเมล</th>
+    <th>สถานะ</th>
+</tr>
+</thead>
+<tbody id="memberStatus"></tbody>
+</table>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>loadMemberStatus();</script>
