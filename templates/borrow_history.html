@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ประวัติการยืมหนังสือ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body style="margin:0; padding-top:80px;">
+<nav class="navbar">
+            <div class="nav-container">
+                <a href="{{ url_for('book') }}" class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <span>LibraryHub</span>
+                </a>
+                <div class="nav-btns">
+                    <button class="btn btn-outline" id="loginBtn" onclick="showLogin()">เข้าสู่ระบบ</button>
+                    <button class="btn btn-primary" id="registerBtn" onclick="showRegister()">สมัครสมาชิก</button>
+
+                    <!-- เมนูผู้ใช้หลัง login -->
+                    <div id="navbarUserMenu" class="user-menu" style="display:none;">
+                        <span id="navbarUserName" class="user-name"></span>
+                        <button class="btn btn-logout" onclick="logout()">ออกจากระบบ</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+<section class="borrows-section">
+    <h2>📜 ประวัติการยืมหนังสือ</h2>
+
+    <table class="borrows-table">
+<thead>
+    <tr>
+        <th>ชื่อหนังสือ</th>
+        <th>วันที่ยืม</th>
+        <th>กำหนดคืน</th>
+        <th>วันที่คืน</th>
+        <th>สถานะ</th>
+        <th>ค่าปรับ</th>
+        <th>คืนหนังสือ</th>
+    </tr>
+</thead>
+        <tbody id="historyTable"></tbody>
+    </table>
+</section>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script>
+    loadBorrowHistory();
+</script>
+
+</body>
+</html>

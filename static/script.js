@@ -1,14 +1,17 @@
 /* ================= CONFIG ================= */
-const API_URL = 'http://localhost:5000/api';
+const API_URL = '/api'
 
 /* ================= PAGE CONTROL ================= */
 function showPage(id) {
-    document.querySelectorAll('.container').forEach(el => {
-        el.classList.remove('active');
-    });
+    const containers = document.querySelectorAll('.container');
+    if (containers.length === 0) return;
+
+    containers.forEach(el => el.classList.remove('active'));
     const target = document.getElementById(id);
     if (target) target.classList.add('active');
 }
+
+let BOOKS_CACHE = [];
 
 function showLanding() {
     showPage('landingPage');
@@ -77,18 +80,21 @@ async function handleLogin(event) {
         const data = await res.json();
 
         if (res.ok) {
-            // เก็บข้อมูลผู้ใช้
-            localStorage.setItem('user', JSON.stringify(data.user));
-            updateNavbarUser();
+    localStorage.setItem('user', JSON.stringify(data.user));
+    updateNavbarUser();
 
-            // 🔐 redirect ตาม role
-            if (data.user.role === 'admin') {
-                window.location.href = '/admin';
-            } else {
-                window.location.href = '/book';
-            }
+    // 🔥 เช็คสิทธิ์จาก backend จริง ๆ
+    const authRes = await fetch(`${API_URL}/check-auth`, {
+        credentials: 'include'
+    });
+    const auth = await authRes.json();
 
-        } else {
+    if (auth.role === 'admin') {
+        window.location.href = '/admin';
+    } else {
+        window.location.href = '/book';
+    }
+}else {
             showMessage(
                 'loginMessage',
                 data.error || 'เข้าสู่ระบบไม่สำเร็จ',
@@ -136,34 +142,203 @@ async function handleRegister(event) {
         showMessage('registerMessage', 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
     }
 }
+function handleBookClick(bookId) {
+    const book = BOOKS_CACHE.find(b => b.id === bookId);
+    if (!book) {
+        alert('ไม่พบข้อมูลหนังสือ');
+        return;
+    }
+    openBookModal(book);
+}
+let CURRENT_BOOK = null;
+
+function openBookModal(book) {
+    CURRENT_BOOK = book; // ⭐⭐ สำคัญมาก
+
+    document.getElementById('modalCover').src =
+        book.cover_image || '/static/no-book.png';
+
+    document.getElementById('modalTitle').innerText = book.title;
+    document.getElementById('modalAuthor').innerText =
+        `ผู้แต่ง: ${book.author || '-'}`;
+    document.getElementById('modalISBN').innerText =
+        `รหัสหนังสือ: ${book.isbn || '-'}`;
+
+    const statusEl = document.getElementById('modalStatus');
+    const borrowBtn = document.getElementById('borrowBtn');
+
+    if (book.available > 0) {
+        statusEl.innerHTML = '🟢 พร้อมใช้งาน';
+        statusEl.className = 'status green';
+        borrowBtn.disabled = false;
+        borrowBtn.innerText = '📥 ยืมหนังสือ';
+    } else {
+        statusEl.innerHTML = '🔴 ถูกยืม';
+        statusEl.className = 'status red';
+        borrowBtn.disabled = true;
+        borrowBtn.innerText = '🚫 ไม่สามารถยืมได้';
+    }
+
+    document.getElementById('bookModal').style.display = 'flex';
+}
+function closeBookModal() {
+    const modal = document.getElementById('bookModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    CURRENT_BOOK = null; // reset หนังสือที่เลือก
+}
+
+function goToBorrowHistory() {
+    window.location.href = '/borrow-history';
+}
+async function loadBorrowHistory() {
+    const tbody = document.getElementById('historyTable');
+    if (!tbody) return;
+
+    try {
+        const res = await fetch('/api/borrows', {
+            credentials: 'include'
+        });
+
+        if (!res.ok) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center;color:red;">
+                        กรุณาเข้าสู่ระบบก่อน
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const data = await res.json();
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center;color:#888;">
+                        ยังไม่มีประวัติการยืม
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = '';
+
+        data.forEach(b => {
+            // 🔹 แปลงสถานะเป็นภาษาไทย
+            let statusThai = 'ไม่ทราบสถานะ';
+            if (b.status === 'borrowed') statusThai = '📕 กำลังยืม';
+            if (b.status === 'returned') statusThai = '📗 คืนแล้ว';
+
+            // 🔹 ปุ่มคืน (เฉพาะที่ยังยืม)
+            const returnBtn = b.status === 'borrowed'
+                ? `<button class="btn btn-primary btn-sm"
+                        onclick="returnBookUser(${b.id})">
+                        คืนหนังสือ
+                   </button>`
+                : '-';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${b.book_title}</td>
+                    <td>${formatDateThai(b.borrow_date)}</td>
+                    <td>${formatDateThai(b.due_date)}</td>
+                    <td>${formatDateThai(b.return_date)}</td>
+                    <td>${statusThai}</td>
+                    <td>${b.fine ?? 0} บาท</td>
+                    <td>${returnBtn}</td>
+                </tr>
+            `;
+        });
+
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center;color:red;">
+                    โหลดข้อมูลไม่สำเร็จ
+                </td>
+            </tr>
+        `;
+    }
+}
+
+
+async function borrowBook() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user) {
+        alert('กรุณาเข้าสู่ระบบก่อนยืมหนังสือ');
+        showLogin();
+        return;
+    }
+
+    if (!CURRENT_BOOK) {
+        alert('ไม่พบข้อมูลหนังสือ');
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_URL}/borrows`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                book_id: CURRENT_BOOK.id
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            alert('📚 ยืมหนังสือสำเร็จ');
+            closeBookModal();
+            loadBooksGrid();
+            loadMyBorrowsTable(); // รีเฟรชตารางที่ยืม
+        } else {
+            alert(data.error || 'ไม่สามารถยืมหนังสือได้');
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+    }
+}
+
 
 async function loadBooksGrid() {
     try {
-        const res = await fetch(`${API_URL}/books`, {
-            credentials: 'include'
-        });
+        const res = await fetch('/api/books', { credentials: 'include' });
         const books = await res.json();
-
+        BOOKS_CACHE = books;
         const grid = document.getElementById('booksGrid');
         if (!grid) return;
 
         grid.innerHTML = '';
 
         books.forEach(book => {
-            const isAvailable = book.available > 0;
+    const isAvailable = book.available > 0;
+    const cover = book.cover_image || '/static/no-book.png';
 
-            grid.innerHTML += `
-        <div class="book-card ${isAvailable ? '' : 'borrowed'}">
-            <div class="book-icon">
-                <i class="fas fa-book" style="color:${isAvailable ? '#16a34a' : '#dc2626'}"></i>
+    grid.innerHTML += `
+<div class="book-card ${isAvailable ? '' : 'borrowed'}"
+     onclick="handleBookClick(${book.id})">
+
+            <div class="book-cover">
+                <img src="${cover}">
             </div>
+
             <div class="book-title">${book.title}</div>
-            <div class="book-status" style="color:${isAvailable ? '#15803d' : '#b91c1c'}">
+
+            <div class="book-status ${isAvailable ? 'green' : 'red'}">
                 ${isAvailable ? 'พร้อมใช้งาน' : 'ถูกยืม'}
             </div>
         </div>
     `;
-        });
+});
+
 
     } catch (err) {
         console.error(err);
@@ -246,7 +421,113 @@ async function loadBorrowsTable() {
 
 /* ================= INIT ================= */
 document.addEventListener('DOMContentLoaded', () => {
+
     updateNavbarUser();
     loadBorrowsTable();
     loadBooksGrid();
+    loadMyBorrowsTable();
+
+    const bookModal = document.getElementById('bookModal');
+    if (bookModal) {
+        bookModal.addEventListener('click', (e) => {
+            if (e.target.id === 'bookModal') {
+                closeBookModal();
+            }
+        });
+    }
+
 });
+
+async function loadMyBorrowsTable() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user) return;
+
+    try {
+        const res = await fetch(`${API_URL}/borrows`, {
+            credentials: 'include'
+        });
+
+        const data = await res.json();
+        const tbody = document.getElementById('myBorrowsTable');
+        if (!tbody) return;
+
+        if (data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align:center;color:#888;">
+                        ยังไม่มีรายการยืม
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = '';
+
+        data.forEach(b => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${b.book_title}</td>
+                    <td>${b.borrow_date || '-'}</td>
+                    <td>${b.due_date || '-'}</td>
+                    <td>${b.status}</td>
+                </tr>
+            `;
+        });
+
+    } catch (err) {
+        console.error(err);
+    }
+}
+document.addEventListener('DOMContentLoaded', async () => {
+    updateNavbarUser();
+
+    const res = await fetch('/api/check-auth', {
+        credentials: 'include'
+    });
+
+    if (res.ok) {
+        loadBooksGrid();
+        loadMyBorrowsTable();
+        loadBorrowsTable();
+    }
+});
+async function returnBookUser(borrowId) {
+    if (!confirm('ยืนยันการคืนหนังสือ?')) return;
+
+    try {
+        const res = await fetch(`/api/borrows/${borrowId}/return`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ fine: 0 })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            alert('📗 คืนหนังสือเรียบร้อย');
+            loadBorrowHistory();   // รีเฟรชตารางทันที
+        } else {
+            alert(data.error || 'ไม่สามารถคืนหนังสือได้');
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+    }
+}
+function formatDateThai(dateStr) {
+    if (!dateStr) return '-';
+
+    const d = new Date(dateStr);
+    return d.toLocaleString('th-TH', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}

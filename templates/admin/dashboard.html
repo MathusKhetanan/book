@@ -16,10 +16,19 @@
         <a href="/admin" class="active">Dashboard</a>
         <a href="/admin/books">หนังสือ</a>
         <a href="/admin/members">สมาชิก</a>
-        <a href="/admin/borrows">ยืม</a>
-        <a href="/admin/return">คืน</a>
         <a href="/admin/history">ประวัติ</a>
-        <button class="btn btn-logout" onclick="logout()">ออกจากระบบ</button>
+        <button class="btn btn-logout" onclick="logout()" style="
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+">ออกจากระบบ</button>
     </div>
 </nav>
 
@@ -60,6 +69,5 @@
 <script>
     loadDashboard();
 </script>
-
 </body>
 </html>

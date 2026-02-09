@@ -8,13 +8,15 @@ from datetime import datetime, timedelta
 import os
 from functools import wraps
 import uuid
-
+from datetime import datetime, timezone
 app = Flask(__name__)
 app.secret_key = '4f6ede63-eff4-4e58-a189-a1243b6114b2'
-CORS(app, supports_credentials=True)
+CORS(app,
+     supports_credentials=True,
+     origins=["http://localhost:5000", "http://127.0.0.1:5000"]
+)
 
 
-# Supabase Database Configuration
 DB_CONFIG = {
     'host': 'aws-1-ap-southeast-2.pooler.supabase.com',
     'port': 5432,
@@ -47,13 +49,15 @@ def login_required(f):
 # Admin Required Decorator
 def admin_required(f):
     @wraps(f)
-    def decorated_function(*args, **kwargs):
+    def decorated(*args, **kwargs):
         if 'user_id' not in session:
-            return redirect(url_for('index'))
+            return jsonify({'error': 'Unauthorized'}), 401
         if session.get('role') != 'admin':
-            return redirect(url_for('book'))
+            return jsonify({'error': 'Forbidden'}), 403
         return f(*args, **kwargs)
-    return decorated_function
+    return decorated
+
+
 def login_required_page(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -65,11 +69,14 @@ def login_required_page(f):
 
 def admin_required_page(f):
     @wraps(f)
-    def decorated_function(*args, **kwargs):
+    def decorated(*args, **kwargs):
+        if 'user_id' not in session:
+            return redirect('/')
         if session.get('role') != 'admin':
-            return redirect(url_for('index'))
+            return redirect('/book')
         return f(*args, **kwargs)
-    return decorated_function
+    return decorated
+
 
 
 # ===================== ROUTES =====================
@@ -78,8 +85,13 @@ def admin_required_page(f):
 def index():
     return render_template('index.html')
 @app.route('/book')
+@login_required_page
 def book():
     return render_template('book.html')
+
+@app.route('/borrow-history')
+def borrow_history():
+    return render_template('borrow_history.html')
 
 
 
@@ -115,7 +127,7 @@ def register():
         # Insert new user
         cursor.execute(
             "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s) RETURNING id",
-            (name, email, hashed_password.decode('utf-8'), 'staff')
+            (name, email, hashed_password.decode('utf-8'), 'user')
         )
         user_id = cursor.fetchone()[0]
         conn.commit()
@@ -130,6 +142,7 @@ def register():
     except Exception as e:
         print(f"Registration error: {e}")
         return jsonify({'error': 'เกิดข้อผิดพลาดในการสมัครสมาชิก'}), 500
+
 
 @app.route('/api/login', methods=['POST'])
 def login():
@@ -184,47 +197,92 @@ def login():
 @app.route('/api/logout', methods=['POST'])
 def logout():
     session.clear()
-    return jsonify({'message': 'ออกจากระบบสำเร็จ'})
+    return jsonify({"message": "ออกจากระบบสำเร็จ"})
+
 
 @app.route('/api/check-auth', methods=['GET'])
 def check_auth():
     if 'user_id' in session:
         return jsonify({
             'authenticated': True,
-            'user': {
-                'id': session['user_id'],
-                'name': session['name'],
-                'email': session['email'],
-                'role': session['role']
-            }
+            'role': session['role'],
+            'name': session['name'],
+            'email': session['email'],
+            'id': session['user_id']
         }), 200
-    return jsonify({'authenticated': False}), 200
+
+    return jsonify({'authenticated': False}), 401
+
 @app.route('/admin')
-@login_required_page
-@admin_required_page
 def admin_dashboard():
+    if 'user_id' not in session:
+        return redirect('/')
+    if session.get('role') != 'admin':
+        return redirect('/book')
+
     return render_template('admin/dashboard.html')
+
+@app.route('/api/admin/returns', methods=['GET'])
+@admin_required
+def get_returns_admin():
+    conn = get_db_connection()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    cursor.execute("""
+        SELECT
+            b.id,
+            bk.title AS book_title,
+            u.name AS member_name,
+            b.borrow_date,
+            b.due_date
+        FROM borrows b
+        JOIN books bk ON b.book_id = bk.id
+        JOIN users u ON b.borrowed_by = u.id
+        WHERE b.status = 'borrowed'
+        ORDER BY b.due_date ASC
+    """)
+
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return jsonify(rows), 200
 
 
 @app.route('/admin/books')
-@login_required
-@admin_required
+@admin_required_page
 def admin_books():
     return render_template('admin/books.html')
 
 
 @app.route('/admin/members')
-@login_required
-@admin_required
+@admin_required_page
 def admin_members():
     return render_template('admin/members.html')
 
+@app.route('/admin/return')
+@admin_required_page
+def admin_return():
+    return render_template('admin/return.html')
 
-@app.route('/admin/borrows')
-@login_required
-@admin_required
-def admin_borrows():
-    return render_template('admin/borrows.html')
+
+
+@app.route('/api/admin/users', methods=['GET'])
+def get_users():
+    conn = get_db_connection()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    cursor.execute("""
+        SELECT name, email, role
+        FROM users
+        ORDER BY created_at DESC
+    """)
+
+    users = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return jsonify(users), 200
 
 
 @app.route('/admin/history')
@@ -272,39 +330,35 @@ def get_books():
     try:
         conn = get_db_connection()
         cursor = conn.cursor(cursor_factory=RealDictCursor)
-        
+
         search = request.args.get('search', '')
-        category_id = request.args.get('category_id', '')
-        
+
         query = """
-            SELECT b.*, c.name as category_name 
+            SELECT b.*
             FROM books b
-            LEFT JOIN categories c ON b.category_id = c.id
             WHERE 1=1
         """
         params = []
-        
+
         if search:
             query += " AND (b.title ILIKE %s OR b.author ILIKE %s OR b.isbn ILIKE %s)"
-            search_param = f"%{search}%"
-            params.extend([search_param, search_param, search_param])
-        
-        if category_id:
-            query += " AND b.category_id = %s"
-            params.append(category_id)
-        
+            s = f"%{search}%"
+            params.extend([s, s, s])
+
         query += " ORDER BY b.created_at DESC"
-        
+
         cursor.execute(query, params)
         books = cursor.fetchall()
+
         cursor.close()
         conn.close()
-        
+
         return jsonify(books), 200
-    
+
     except Exception as e:
         print(f"Get books error: {e}")
         return jsonify({'error': 'เกิดข้อผิดพลาด'}), 500
+
 
 @app.route('/api/books/<int:book_id>', methods=['GET'])
 @login_required
@@ -313,10 +367,9 @@ def get_book(book_id):
         conn = get_db_connection()
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         cursor.execute("""
-            SELECT b.*, c.name as category_name 
-            FROM books b
-            LEFT JOIN categories c ON b.category_id = c.id
-            WHERE b.id = %s
+           SELECT *
+FROM books
+WHERE id = %s
         """, (book_id,))
         book = cursor.fetchone()
         cursor.close()
@@ -389,24 +442,21 @@ def update_book(book_id):
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         
         cursor.execute("""
-            UPDATE books 
-            SET title = %s, author = %s, isbn = %s, category_id = %s,
-                publisher = %s, publish_year = %s, quantity = %s,
-                location = %s, description = %s
-            WHERE id = %s
-            RETURNING *
-        """, (
-            data.get('title'),
-            data.get('author'),
-            data.get('isbn'),
-            data.get('category_id'),
-            data.get('publisher'),
-            data.get('publish_year'),
-            data.get('quantity'),
-            data.get('location'),
-            data.get('description'),
-            book_id
-        ))
+    UPDATE books 
+    SET title = %s,
+        author = %s,
+        isbn = %s,
+        quantity = %s
+    WHERE id = %s
+    RETURNING *
+""", (
+    data.get('title'),
+    data.get('author'),
+    data.get('isbn'),
+    data.get('quantity'),
+    book_id
+))
+
         
         updated_book = cursor.fetchone()
         conn.commit()
@@ -601,37 +651,33 @@ def get_borrows():
     try:
         conn = get_db_connection()
         cursor = conn.cursor(cursor_factory=RealDictCursor)
-        
-        status = request.args.get('status', '')
-        
-        query = """
-            SELECT b.*, m.name as member_name, m.member_code,
-                   bk.title as book_title, bk.author,
-                   u.name as borrowed_by_name
-            FROM borrows b
-            JOIN members m ON b.member_id = m.id
-            JOIN books bk ON b.book_id = bk.id
-            LEFT JOIN users u ON b.borrowed_by = u.id
-            WHERE 1=1
-        """
-        params = []
-        
-        if status:
-            query += " AND b.status = %s"
-            params.append(status)
-        
-        query += " ORDER BY b.created_at DESC"
-        
-        cursor.execute(query, params)
-        borrows = cursor.fetchall()
+
+        user_id = session['user_id']
+
+        cursor.execute("""
+SELECT 
+    b.id,
+    bk.title AS book_title,
+    b.borrow_date,
+    b.due_date,
+    b.return_date,
+    b.status
+FROM borrows b
+JOIN books bk ON b.book_id = bk.id
+WHERE b.borrowed_by = %s
+ORDER BY b.borrow_date DESC
+        """, (user_id,))
+
+        rows = cursor.fetchall()
         cursor.close()
         conn.close()
-        
-        return jsonify(borrows), 200
-    
+
+        return jsonify(rows), 200
+
     except Exception as e:
         print(f"Get borrows error: {e}")
         return jsonify({'error': 'เกิดข้อผิดพลาด'}), 500
+
 
 @app.route('/api/borrows', methods=['POST'])
 @login_required
@@ -655,7 +701,7 @@ def borrow_book():
             return jsonify({'error': 'หนังสือไม่พร้อมให้ยืม'}), 400
         
         # Create borrow record
-        borrow_date = datetime.now().date()
+        borrow_date = datetime.now(timezone.utc)
         due_date = borrow_date + timedelta(days=borrow_days)
         
         cursor.execute("""
@@ -710,13 +756,17 @@ def return_book(borrow_id):
             conn.close()
             return jsonify({'error': 'ไม่พบรายการยืม'}), 404
         
-        # Update borrow record
+                # Update borrow record
         cursor.execute("""
-            UPDATE borrows 
-            SET return_date = %s, status = 'returned', fine = %s
-            WHERE id = %s
-        """, (datetime.now().date(), fine, borrow_id))
-        
+UPDATE borrows
+SET return_date = %s,
+    status = 'returned'
+WHERE id = %s
+        """, (
+            datetime.now(timezone.utc),
+            borrow_id
+        ))
+                
         # Update book availability
         cursor.execute("""
             UPDATE books 
@@ -732,25 +782,6 @@ def return_book(borrow_id):
     
     except Exception as e:
         print(f"Return book error: {e}")
-        return jsonify({'error': 'เกิดข้อผิดพลาด'}), 500
-
-# ===================== CATEGORIES =====================
-
-@app.route('/api/categories', methods=['GET'])
-@login_required
-def get_categories():
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute("SELECT * FROM categories ORDER BY name")
-        categories = cursor.fetchall()
-        cursor.close()
-        conn.close()
-        
-        return jsonify(categories), 200
-    
-    except Exception as e:
-        print(f"Get categories error: {e}")
         return jsonify({'error': 'เกิดข้อผิดพลาด'}), 500
 
 # ===================== DASHBOARD STATS =====================
@@ -799,6 +830,29 @@ app.config.update(
     SESSION_COOKIE_SECURE=False
 )
 
+@app.route('/api/admin/borrows', methods=['GET'])
+@admin_required
+def get_all_borrows_admin():
+    conn = get_db_connection()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    cursor.execute("""
+SELECT
+    bk.title AS book_title,
+    u.name AS member_name,
+    b.borrow_date,
+    b.return_date
+FROM borrows b
+JOIN books bk ON b.book_id = bk.id
+JOIN users u ON b.borrowed_by = u.id
+ORDER BY b.borrow_date DESC
+    """)
+
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return jsonify(rows), 200
 
 
 if __name__ == '__main__':

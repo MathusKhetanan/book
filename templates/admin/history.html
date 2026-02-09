@@ -1,28 +1,68 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
     <meta charset="UTF-8">
     <title>ประวัติการยืม–คืน</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
 </head>
+
 <body>
+    <!-- ===== NAVBAR ===== -->
+    <nav class="admin-navbar">
+        <div class="nav-left">
+            📚 <strong>Library Admin</strong>
+        </div>
+        <div class="nav-right">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/books">หนังสือ</a>
+            <a href="/admin/members">สมาชิก</a>
+            <a href="/admin/history" class="active">ประวัติ</a>
+            <button class="btn btn-logout" onclick="logout()" style="
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+">ออกจากระบบ</button>
+        </div>
+    </nav>
 
-<h1 class="page-title">📜 ประวัติการยืม–คืน</h1>
+    <div class="history-page">
 
-<table class="borrow-table">
-<thead>
-<tr>
-    <th>หนังสือ</th>
-    <th>ผู้ยืม</th>
-    <th>วันที่ยืม</th>
-    <th>วันที่คืน</th>
-    <th>ค่าปรับ</th>
-</tr>
-</thead>
-<tbody id="historyTable"></tbody>
-</table>
+        <h1 class="history-title">📜 ประวัติการยืม–คืน</h1>
 
-<script src="{{ url_for('static', filename='admin.js') }}"></script>
-<script>loadHistory();</script>
+        <div class="history-card">
+
+            <table id="historyDataTable" class="history-table display nowrap" style="width:100%">
+
+                <thead>
+                    <tr>
+                        <th>หนังสือ</th>
+                        <th>ผู้ยืม</th>
+                        <th>วันที่ยืม</th>
+                        <th>วันที่คืน</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTable"></tbody>
+            </table>
+
+        </div>
+    </div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+
+
+    <script src="{{ url_for('static', filename='admin.js') }}"></script>
+    <script>loadHistory();</script>
 </body>
+
 </html>

@@ -1,15 +1,68 @@
-<h1 class="page-title">👤 สถานะสมาชิก</h1>
+<!DOCTYPE html>
+<html lang="th">
 
-<table class="borrow-table">
-<thead>
-<tr>
-    <th>ชื่อ</th>
-    <th>อีเมล</th>
-    <th>สถานะ</th>
-</tr>
-</thead>
-<tbody id="memberStatus"></tbody>
+<head>
+    <meta charset="UTF-8">
+    <title>จักการสมาชิก</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
+
+</head>
+
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="admin-navbar">
+        <div class="nav-left">
+            📚 <strong>Library Admin</strong>
+        </div>
+        <div class="nav-right">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/books">หนังสือ</a>
+            <a href="/admin/members" class="active">สมาชิก</a>
+
+            <a href="/admin/history">ประวัติ</a>
+            <button class="btn btn-logout" onclick="logout()" style="
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+">ออกจากระบบ</button>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+
+        <div class="page-header">
+            <h1>👤 จัดการสมาชิก</h1>
+        </div>
+
+
+        <table id="membersDataTable" class="borrow-table display nowrap" style="width:100%">
+    <thead>
+        <tr>
+            <th>ชื่อ</th>
+            <th>อีเมล</th>
+            <th>สถานะ</th>
+        </tr>
+    </thead>
 </table>
 
-<script src="{{ url_for('static', filename='admin.js') }}"></script>
-<script>loadMemberStatus();</script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+
+        <script src="{{ url_for('static', filename='admin.js') }}"></script>
+<script>
+    loadMembersTable();
+</script>
+</body>
+
+</html>
